@@ -1,0 +1,1455 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+	<External>null</External>
+	<External>nil</External>
+	<Item class="Workspace" referent="RBX_WORKSPACE">
+		<Properties>
+			<string name="Name">Workspace</string>
+			<bool name="FilteringEnabled">true</bool>
+		</Properties>
+	</Item>
+	<Item class="Lighting" referent="RBX_LIGHTING">
+		<Properties>
+			<string name="Name">Lighting</string>
+			<float name="ClockTime">13.5</float>
+			<float name="Brightness">2.2</float>
+			<bool name="GlobalShadows">true</bool>
+		</Properties>
+	</Item>
+	<Item class="ReplicatedStorage" referent="RBX_REPLICATEDSTORAGE">
+		<Properties>
+			<string name="Name">ReplicatedStorage</string>
+		</Properties>
+		<Item class="Folder" referent="RBX_SHARED_FOLDER">
+			<Properties>
+				<string name="Name">Shared</string>
+			</Properties>
+			<Item class="ModuleScript" referent="RBX_GAMECONFIG">
+				<Properties>
+					<string name="Name">GameConfig</string>
+					<ProtectedString name="Source"><![CDATA[--!strict
+
+export type MovingPlatformConfig = {
+	Name: string,
+	StartPos: Vector3,
+	EndPos: Vector3,
+	Size: Vector3,
+	Speed: number,
+	Color: Color3,
+}
+
+export type JumpPadConfig = {
+	Name: string,
+	Position: Vector3,
+	Size: Vector3,
+	LaunchVelocity: number,
+}
+
+local GameConfig = {
+	GameTitle = "Sky Coin Obby",
+	DefaultWalkSpeed = 16,
+	DefaultJumpPower = 50,
+
+	-- Coin settings
+	CoinValue = 1,
+	CoinRespawnTime = 10,
+	WinBonusCoins = 10,
+
+	-- Speed Boost skill settings
+	SpeedBoostCost = 5,
+	BoostedWalkSpeed = 30,
+	SpeedBoostDuration = 10,
+	SpeedBoostCooldown = 12,
+
+	-- Respawn shortcut debounce
+	TeleportDebounce = 1.5,
+
+	-- CollectionService tags
+	Tags = {
+		Coin = "SkyObby_Coin",
+		KillBrick = "SkyObby_KillBrick",
+		Checkpoint = "SkyObby_Checkpoint",
+		JumpPad = "SkyObby_JumpPad",
+		FinishPad = "SkyObby_FinishPad",
+		ReturnPortal = "SkyObby_ReturnPortal",
+		MovingPlatform = "SkyObby_MovingPlatform",
+	},
+
+	-- Visual theme colors
+	Colors = {
+		StartIsland = Color3.fromRGB(98, 189, 105),
+		PlatformBlue = Color3.fromRGB(78, 154, 241),
+		PlatformPurple = Color3.fromRGB(149, 117, 205),
+		PlatformOrange = Color3.fromRGB(255, 167, 79),
+		CheckpointInactive = Color3.fromRGB(240, 240, 245),
+		CheckpointActive = Color3.fromRGB(76, 217, 100),
+		Lava = Color3.fromRGB(255, 69, 58),
+		Coin = Color3.fromRGB(255, 208, 45),
+		JumpPad = Color3.fromRGB(52, 231, 150),
+		FinishGold = Color3.fromRGB(255, 196, 0),
+		ReturnPortal = Color3.fromRGB(88, 180, 255),
+		MovingPlatform = Color3.fromRGB(255, 121, 198),
+	},
+
+	-- Checkpoints (Stage 1 is the start island)
+	Checkpoints = {
+		[1] = Vector3.new(0, 10, 0),
+		[2] = Vector3.new(0, 14, -76),
+		[3] = Vector3.new(0, 18, -162),
+		[4] = Vector3.new(0, 32, -238),
+	},
+
+	-- Static platforms
+	StaticPlatforms = {
+		-- Stage 1 -> Stage 2: Basic jumping stones
+		{ Name = "Step_1_1", Position = Vector3.new(0, 10.5, -24), Size = Vector3.new(10, 2, 10), Color = Color3.fromRGB(78, 154, 241) },
+		{ Name = "Step_1_2", Position = Vector3.new(-6, 11.5, -38), Size = Vector3.new(9, 2, 9), Color = Color3.fromRGB(78, 154, 241) },
+		{ Name = "Step_1_3", Position = Vector3.new(6, 12.5, -50), Size = Vector3.new(9, 2, 9), Color = Color3.fromRGB(78, 154, 241) },
+		{ Name = "Step_1_4", Position = Vector3.new(0, 13.5, -62), Size = Vector3.new(10, 2, 10), Color = Color3.fromRGB(78, 154, 241) },
+
+		-- Stage 2 -> Stage 3: Lava bridge platform
+		{ Name = "LavaBridge", Position = Vector3.new(0, 14, -112), Size = Vector3.new(14, 2, 54), Color = Color3.fromRGB(149, 117, 205) },
+		{ Name = "PreStage3Pad", Position = Vector3.new(0, 16, -148), Size = Vector3.new(12, 2, 10), Color = Color3.fromRGB(149, 117, 205) },
+
+		-- Stage 3 -> Stage 4: High ledge after moving platforms & jump pad
+		{ Name = "JumpLaunchBase", Position = Vector3.new(0, 18, -214), Size = Vector3.new(12, 2, 12), Color = Color3.fromRGB(255, 167, 79) },
+
+		-- Stage 4 -> Finish: Final sky steps
+		{ Name = "FinalStep_1", Position = Vector3.new(-8, 33, -258), Size = Vector3.new(8, 2, 8), Color = Color3.fromRGB(255, 167, 79) },
+		{ Name = "FinalStep_2", Position = Vector3.new(8, 34, -272), Size = Vector3.new(8, 2, 8), Color = Color3.fromRGB(255, 167, 79) },
+		{ Name = "FinalStep_3", Position = Vector3.new(0, 35, -286), Size = Vector3.new(10, 2, 10), Color = Color3.fromRGB(255, 167, 79) },
+	},
+
+	-- Lava obstacle strips on the Stage 2 bridge
+	LavaStrips = {
+		{ Name = "Lava_1", Position = Vector3.new(0, 15.5, -96), Size = Vector3.new(14, 1.2, 2.5) },
+		{ Name = "Lava_2", Position = Vector3.new(0, 15.5, -108), Size = Vector3.new(14, 1.2, 2.5) },
+		{ Name = "Lava_3", Position = Vector3.new(0, 15.5, -120), Size = Vector3.new(14, 1.2, 2.5) },
+		{ Name = "Lava_4", Position = Vector3.new(0, 15.5, -132), Size = Vector3.new(14, 1.2, 2.5) },
+	},
+
+	-- Moving platforms between Stage 3 and JumpLaunchBase
+	MovingPlatforms = {
+		{
+			Name = "Mover_1",
+			StartPos = Vector3.new(-12, 18, -180),
+			EndPos = Vector3.new(12, 18, -180),
+			Size = Vector3.new(10, 2, 10),
+			Speed = 1.1,
+			Color = Color3.fromRGB(255, 121, 198),
+		},
+		{
+			Name = "Mover_2",
+			StartPos = Vector3.new(12, 18, -196),
+			EndPos = Vector3.new(-12, 18, -196),
+			Size = Vector3.new(10, 2, 10),
+			Speed = 1.35,
+			Color = Color3.fromRGB(255, 121, 198),
+		},
+	} :: { MovingPlatformConfig },
+
+	-- Jump pads
+	JumpPads = {
+		{
+			Name = "SkyJumpPad_1",
+			Position = Vector3.new(0, 19.3, -214),
+			Size = Vector3.new(6, 0.8, 6),
+			LaunchVelocity = 95,
+		},
+	} :: { JumpPadConfig },
+
+	-- Collectible coins across all stages
+	CoinPositions = {
+		-- Start island welcome coins
+		Vector3.new(-6, 13.5, -6),
+		Vector3.new(0, 13.5, -8),
+		Vector3.new(6, 13.5, -6),
+		-- Stage 1
+		Vector3.new(0, 14, -24),
+		Vector3.new(-6, 15, -38),
+		Vector3.new(6, 16, -50),
+		Vector3.new(0, 17, -62),
+		-- Stage 2 (hovering above lava jumps)
+		Vector3.new(0, 18.5, -96),
+		Vector3.new(0, 18.5, -108),
+		Vector3.new(0, 18.5, -120),
+		Vector3.new(0, 18.5, -132),
+		-- Stage 3
+		Vector3.new(0, 21.5, -180),
+		Vector3.new(0, 21.5, -196),
+		Vector3.new(0, 28, -226),
+		-- Stage 4
+		Vector3.new(-8, 36.5, -258),
+		Vector3.new(8, 37.5, -272),
+		Vector3.new(0, 38.5, -286),
+	},
+
+	-- Finish island & return portal
+	FinishIslandPos = Vector3.new(0, 35, -310),
+	FinishPadPos = Vector3.new(0, 36.3, -306),
+	ReturnPortalPos = Vector3.new(0, 38, -319),
+}
+
+return GameConfig
+]]></ProtectedString>
+				</Properties>
+			</Item>
+			<Item class="ModuleScript" referent="RBX_REMOTES">
+				<Properties>
+					<string name="Name">Remotes</string>
+					<ProtectedString name="Source"><![CDATA[--!strict
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local FOLDER_NAME = "Remotes"
+
+export type RemoteMap = {
+	RequestSpeedBoost: RemoteEvent,
+	RequestRespawnAtCheckpoint: RemoteEvent,
+	GameNotification: RemoteEvent,
+	SpeedBoostState: RemoteEvent,
+}
+
+local REMOTE_NAMES = {
+	"RequestSpeedBoost",
+	"RequestRespawnAtCheckpoint",
+	"GameNotification",
+	"SpeedBoostState",
+}
+
+local Remotes = {}
+
+function Remotes.GetAll(): RemoteMap
+	local folder: Instance?
+	if RunService:IsServer() then
+		folder = ReplicatedStorage:FindFirstChild(FOLDER_NAME)
+		if not folder then
+			local newFolder = Instance.new("Folder")
+			newFolder.Name = FOLDER_NAME
+			newFolder.Parent = ReplicatedStorage
+			folder = newFolder
+		end
+	else
+		folder = ReplicatedStorage:WaitForChild(FOLDER_NAME)
+	end
+
+	assert(folder ~= nil, "Remotes folder could not be created or found")
+
+	local result: { [string]: RemoteEvent } = {}
+	for _, remoteName in ipairs(REMOTE_NAMES) do
+		local remote: Instance?
+		if RunService:IsServer() then
+			remote = folder:FindFirstChild(remoteName)
+			if not remote then
+				local newRemote = Instance.new("RemoteEvent")
+				newRemote.Name = remoteName
+				newRemote.Parent = folder
+				remote = newRemote
+			end
+		else
+			remote = folder:WaitForChild(remoteName)
+		end
+
+		result[remoteName] = remote :: RemoteEvent
+	end
+
+	return result :: any
+end
+
+return Remotes
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+	</Item>
+	<Item class="ServerScriptService" referent="RBX_SERVERSCRIPTSERVICE">
+		<Properties>
+			<string name="Name">ServerScriptService</string>
+		</Properties>
+		<Item class="Folder" referent="RBX_SERVER_FOLDER">
+			<Properties>
+				<string name="Name">Server</string>
+			</Properties>
+			<Item class="ModuleScript" referent="RBX_PLAYERDATAMANAGER">
+				<Properties>
+					<string name="Name">PlayerDataManager</string>
+					<ProtectedString name="Source"><![CDATA[--!strict
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+
+local PlayerDataManager = {}
+
+export type PlayerStats = {
+	Leaderstats: Folder,
+	Stage: IntValue,
+	Coins: IntValue,
+	Wins: IntValue,
+}
+
+local playerStatsMap: { [Player]: PlayerStats } = {}
+
+function PlayerDataManager.InitPlayer(player: Player): PlayerStats
+	local leaderstats = Instance.new("Folder")
+	leaderstats.Name = "leaderstats"
+	leaderstats.Parent = player
+
+	local stage = Instance.new("IntValue")
+	stage.Name = "Stage"
+	stage.Value = 1
+	stage.Parent = leaderstats
+
+	local coins = Instance.new("IntValue")
+	coins.Name = "Coins"
+	coins.Value = 0
+	coins.Parent = leaderstats
+
+	local wins = Instance.new("IntValue")
+	wins.Name = "Wins"
+	wins.Value = 0
+	wins.Parent = leaderstats
+
+	local stats: PlayerStats = {
+		Leaderstats = leaderstats,
+		Stage = stage,
+		Coins = coins,
+		Wins = wins,
+	}
+
+	playerStatsMap[player] = stats
+	return stats
+end
+
+function PlayerDataManager.CleanupPlayer(player: Player)
+	playerStatsMap[player] = nil
+end
+
+function PlayerDataManager.GetStats(player: Player): PlayerStats?
+	return playerStatsMap[player]
+end
+
+function PlayerDataManager.AddCoins(player: Player, amount: number): number
+	local stats = playerStatsMap[player]
+	if not stats then
+		return 0
+	end
+	stats.Coins.Value = math.max(0, stats.Coins.Value + amount)
+	return stats.Coins.Value
+end
+
+function PlayerDataManager.SpendCoins(player: Player, cost: number): boolean
+	local stats = playerStatsMap[player]
+	if not stats or stats.Coins.Value < cost then
+		return false
+	end
+	stats.Coins.Value -= cost
+	return true
+end
+
+function PlayerDataManager.SetStageIfHigher(player: Player, stageIndex: number): boolean
+	local stats = playerStatsMap[player]
+	if not stats then
+		return false
+	end
+	if stageIndex > stats.Stage.Value then
+		stats.Stage.Value = stageIndex
+		return true
+	end
+	return false
+end
+
+function PlayerDataManager.ResetStage(player: Player)
+	local stats = playerStatsMap[player]
+	if stats then
+		stats.Stage.Value = 1
+	end
+end
+
+function PlayerDataManager.AddWin(player: Player): number
+	local stats = playerStatsMap[player]
+	if not stats then
+		return 0
+	end
+	stats.Wins.Value += 1
+	return stats.Wins.Value
+end
+
+function PlayerDataManager.GetCheckpointPosition(player: Player): Vector3
+	local stats = playerStatsMap[player]
+	local stageIndex = if stats then stats.Stage.Value else 1
+	local pos = GameConfig.Checkpoints[stageIndex]
+	if pos then
+		return pos
+	end
+	return GameConfig.Checkpoints[1]
+end
+
+function PlayerDataManager.TeleportToCheckpoint(player: Player, character: Model?)
+	local targetChar = character or player.Character
+	if not targetChar then
+		return
+	end
+
+	local rootPart = targetChar:FindFirstChild("HumanoidRootPart")
+	if not rootPart then
+		rootPart = targetChar:WaitForChild("HumanoidRootPart", 5)
+	end
+	if not rootPart or not rootPart:IsA("BasePart") then
+		return
+	end
+
+	local checkpointPos = PlayerDataManager.GetCheckpointPosition(player)
+	targetChar:PivotTo(CFrame.new(checkpointPos + Vector3.new(0, 5, 0)))
+	rootPart.AssemblyLinearVelocity = Vector3.zero
+end
+
+return PlayerDataManager
+]]></ProtectedString>
+				</Properties>
+			</Item>
+			<Item class="ModuleScript" referent="RBX_MAPBUILDER">
+				<Properties>
+					<string name="Name">MapBuilder</string>
+					<ProtectedString name="Source"><![CDATA[--!strict
+
+local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+
+local MapBuilder = {}
+
+local function createPart(props: {
+	Name: string,
+	Size: Vector3,
+	Position: Vector3,
+	Color: Color3,
+	Material: Enum.Material?,
+	Anchored: boolean?,
+	CanCollide: boolean?,
+	Shape: Enum.PartType?,
+	Transparency: number?,
+	Parent: Instance,
+}): Part
+	local part = Instance.new("Part")
+	part.Name = props.Name
+	part.Size = props.Size
+	part.Position = props.Position
+	part.Color = props.Color
+	part.Material = props.Material or Enum.Material.SmoothPlastic
+	part.Anchored = if props.Anchored ~= nil then props.Anchored else true
+	part.CanCollide = if props.CanCollide ~= nil then props.CanCollide else true
+	part.Shape = props.Shape or Enum.PartType.Block
+	part.Transparency = props.Transparency or 0
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Parent = props.Parent
+	return part
+end
+
+local function addLabelBillboard(parent: BasePart, text: string, textColor: Color3?, offsetY: number?)
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "LabelBillboard"
+	billboard.Size = UDim2.fromOffset(180, 42)
+	billboard.StudsOffset = Vector3.new(0, offsetY or 4, 0)
+	billboard.AlwaysOnTop = false
+	billboard.MaxDistance = 120
+	billboard.Parent = parent
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = Color3.fromRGB(20, 24, 38)
+	label.BackgroundTransparency = 0.25
+	label.Text = text
+	label.TextColor3 = textColor or Color3.fromRGB(255, 255, 255)
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Parent = billboard
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = label
+
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 8)
+	padding.PaddingRight = UDim.new(0, 8)
+	padding.PaddingTop = UDim.new(0, 4)
+	padding.PaddingBottom = UDim.new(0, 4)
+	padding.Parent = label
+end
+
+local function configureAtmosphere()
+	Lighting.ClockTime = 13.5
+	Lighting.Brightness = 2.2
+	Lighting.Ambient = Color3.fromRGB(110, 125, 150)
+	Lighting.OutdoorAmbient = Color3.fromRGB(140, 155, 180)
+	Lighting.GlobalShadows = true
+
+	if not Lighting:FindFirstChildOfClass("Atmosphere") then
+		local atmosphere = Instance.new("Atmosphere")
+		atmosphere.Density = 0.22
+		atmosphere.Offset = 0.25
+		atmosphere.Color = Color3.fromRGB(190, 220, 255)
+		atmosphere.Decay = Color3.fromRGB(120, 165, 225)
+		atmosphere.Glare = 0.15
+		atmosphere.Haze = 0.4
+		atmosphere.Parent = Lighting
+	end
+end
+
+local function clearDefaultBaseplate()
+	local baseplate = Workspace:FindFirstChild("Baseplate")
+	if baseplate and baseplate:IsA("BasePart") then
+		baseplate:Destroy()
+	end
+end
+
+function MapBuilder.Build(): Folder
+	local existing = Workspace:FindFirstChild("SkyCoinObbyMap")
+	if existing then
+		existing:Destroy()
+	end
+
+	clearDefaultBaseplate()
+	configureAtmosphere()
+
+	local mapFolder = Instance.new("Folder")
+	mapFolder.Name = "SkyCoinObbyMap"
+	mapFolder.Parent = Workspace
+
+	local checkpointsFolder = Instance.new("Folder")
+	checkpointsFolder.Name = "Checkpoints"
+	checkpointsFolder.Parent = mapFolder
+
+	local platformsFolder = Instance.new("Folder")
+	platformsFolder.Name = "Platforms"
+	platformsFolder.Parent = mapFolder
+
+	local hazardsFolder = Instance.new("Folder")
+	hazardsFolder.Name = "Hazards"
+	hazardsFolder.Parent = mapFolder
+
+	local moversFolder = Instance.new("Folder")
+	moversFolder.Name = "MovingPlatforms"
+	moversFolder.Parent = mapFolder
+
+	local jumpPadsFolder = Instance.new("Folder")
+	jumpPadsFolder.Name = "JumpPads"
+	jumpPadsFolder.Parent = mapFolder
+
+	local coinsFolder = Instance.new("Folder")
+	coinsFolder.Name = "Coins"
+	coinsFolder.Parent = mapFolder
+
+	local decorFolder = Instance.new("Folder")
+	decorFolder.Name = "Decor"
+	decorFolder.Parent = mapFolder
+
+	-- 1. Start Island & SpawnLocation
+	local startPos = GameConfig.Checkpoints[1]
+	local startIsland = createPart({
+		Name = "StartIsland",
+		Size = Vector3.new(28, 3, 28),
+		Position = startPos - Vector3.new(0, 1.5, 0),
+		Color = GameConfig.Colors.StartIsland,
+		Material = Enum.Material.Grass,
+		Parent = platformsFolder,
+	})
+	addLabelBillboard(startIsland, "Sky Coin Obby - Start!", Color3.fromRGB(255, 240, 140), 7)
+
+	local spawnLocation = Instance.new("SpawnLocation")
+	spawnLocation.Name = "MainSpawn"
+	spawnLocation.Size = Vector3.new(8, 0.8, 8)
+	spawnLocation.Position = startPos + Vector3.new(0, 0.4, 5)
+	spawnLocation.Anchored = true
+	spawnLocation.Neutral = true
+	spawnLocation.Color = Color3.fromRGB(235, 245, 255)
+	spawnLocation.Material = Enum.Material.SmoothPlastic
+	spawnLocation.Parent = checkpointsFolder
+
+	-- 2. Checkpoints (Stages 1..4)
+	for stageIndex, checkpointPos in ipairs(GameConfig.Checkpoints) do
+		if stageIndex > 1 then
+			createPart({
+				Name = string.format("CheckpointIsland_%d", stageIndex),
+				Size = Vector3.new(18, 2.5, 18),
+				Position = checkpointPos - Vector3.new(0, 1.25, 0),
+				Color = Color3.fromRGB(220, 232, 245),
+				Material = Enum.Material.SmoothPlastic,
+				Parent = platformsFolder,
+			})
+		end
+
+		local pad = createPart({
+			Name = string.format("Checkpoint_%d", stageIndex),
+			Size = Vector3.new(6, 0.6, 6),
+			Position = checkpointPos + Vector3.new(0, 0.3, 0),
+			Color = if stageIndex == 1
+				then GameConfig.Colors.CheckpointActive
+				else GameConfig.Colors.CheckpointInactive,
+			Material = Enum.Material.Neon,
+			Parent = checkpointsFolder,
+		})
+		pad:SetAttribute("StageIndex", stageIndex)
+		CollectionService:AddTag(pad, GameConfig.Tags.Checkpoint)
+
+		addLabelBillboard(pad, string.format("Stage %d", stageIndex), Color3.fromRGB(165, 255, 180), 4)
+	end
+
+	-- 3. Static Platforms
+	for _, info in ipairs(GameConfig.StaticPlatforms) do
+		createPart({
+			Name = info.Name,
+			Size = info.Size,
+			Position = info.Position,
+			Color = info.Color,
+			Material = Enum.Material.SmoothPlastic,
+			Parent = platformsFolder,
+		})
+	end
+
+	-- 4. Lava Obstacles
+	for _, lavaInfo in ipairs(GameConfig.LavaStrips) do
+		local lava = createPart({
+			Name = lavaInfo.Name,
+			Size = lavaInfo.Size,
+			Position = lavaInfo.Position,
+			Color = GameConfig.Colors.Lava,
+			Material = Enum.Material.Neon,
+			Parent = hazardsFolder,
+		})
+		CollectionService:AddTag(lava, GameConfig.Tags.KillBrick)
+	end
+
+	-- Void safety kill zone far below the obby
+	local voidKillPlane = createPart({
+		Name = "VoidKillPlane",
+		Size = Vector3.new(600, 4, 800),
+		Position = Vector3.new(0, -35, -160),
+		Color = Color3.fromRGB(255, 0, 0),
+		Transparency = 1,
+		CanCollide = false,
+		Parent = hazardsFolder,
+	})
+	CollectionService:AddTag(voidKillPlane, GameConfig.Tags.KillBrick)
+
+	-- 5. Moving Platforms
+	for _, moverInfo in ipairs(GameConfig.MovingPlatforms) do
+		local mover = createPart({
+			Name = moverInfo.Name,
+			Size = moverInfo.Size,
+			Position = moverInfo.StartPos,
+			Color = moverInfo.Color,
+			Material = Enum.Material.SmoothPlastic,
+			Parent = moversFolder,
+		})
+		mover:SetAttribute("StartPos", moverInfo.StartPos)
+		mover:SetAttribute("EndPos", moverInfo.EndPos)
+		mover:SetAttribute("Speed", moverInfo.Speed)
+		CollectionService:AddTag(mover, GameConfig.Tags.MovingPlatform)
+	end
+
+	-- 6. Jump Pads
+	for _, jumpInfo in ipairs(GameConfig.JumpPads) do
+		local jumpPad = createPart({
+			Name = jumpInfo.Name,
+			Size = jumpInfo.Size,
+			Position = jumpInfo.Position,
+			Color = GameConfig.Colors.JumpPad,
+			Material = Enum.Material.Neon,
+			Parent = jumpPadsFolder,
+		})
+		jumpPad:SetAttribute("LaunchVelocity", jumpInfo.LaunchVelocity)
+		CollectionService:AddTag(jumpPad, GameConfig.Tags.JumpPad)
+		addLabelBillboard(jumpPad, "SUPER JUMP!", Color3.fromRGB(130, 255, 200), 3.8)
+	end
+
+	-- 7. Collectible Coins
+	for idx, coinPos in ipairs(GameConfig.CoinPositions) do
+		local coin = createPart({
+			Name = string.format("Coin_%02d", idx),
+			Size = Vector3.new(0.6, 2.4, 2.4),
+			Position = coinPos,
+			Color = GameConfig.Colors.Coin,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			Parent = coinsFolder,
+		})
+		coin:SetAttribute("BaseY", coinPos.Y)
+		coin:SetAttribute("Phase", idx * 0.65)
+		coin:SetAttribute("Available", true)
+		CollectionService:AddTag(coin, GameConfig.Tags.Coin)
+	end
+
+	-- 8. Finish Island, Goal Pad & Return Portal
+	local finishIsland = createPart({
+		Name = "FinishIsland",
+		Size = Vector3.new(30, 3, 30),
+		Position = GameConfig.FinishIslandPos,
+		Color = Color3.fromRGB(255, 232, 133),
+		Material = Enum.Material.SmoothPlastic,
+		Parent = platformsFolder,
+	})
+	addLabelBillboard(finishIsland, "FINISH ISLAND!", Color3.fromRGB(255, 224, 92), 8)
+
+	local finishPad = createPart({
+		Name = "FinishPad",
+		Size = Vector3.new(10, 0.8, 10),
+		Position = GameConfig.FinishPadPos,
+		Color = GameConfig.Colors.FinishGold,
+		Material = Enum.Material.Neon,
+		Parent = checkpointsFolder,
+	})
+	CollectionService:AddTag(finishPad, GameConfig.Tags.FinishPad)
+	addLabelBillboard(
+		finishPad,
+		string.format("WIN! (+%d Coins)", GameConfig.WinBonusCoins),
+		Color3.fromRGB(255, 230, 90),
+		4.5
+	)
+
+	local returnPortal = createPart({
+		Name = "ReturnPortal",
+		Size = Vector3.new(7, 8, 1.5),
+		Position = GameConfig.ReturnPortalPos,
+		Color = GameConfig.Colors.ReturnPortal,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Transparency = 0.25,
+		Parent = checkpointsFolder,
+	})
+	CollectionService:AddTag(returnPortal, GameConfig.Tags.ReturnPortal)
+	addLabelBillboard(returnPortal, "Play Again (Portal)", Color3.fromRGB(165, 225, 255), 5.5)
+
+	-- 9. Floating Decorative Clouds
+	local cloudPositions = {
+		Vector3.new(-42, 26, -45),
+		Vector3.new(48, 34, -95),
+		Vector3.new(-46, 38, -165),
+		Vector3.new(44, 46, -245),
+		Vector3.new(-35, 52, -315),
+	}
+	for idx, pos in ipairs(cloudPositions) do
+		createPart({
+			Name = string.format("Cloud_%d", idx),
+			Size = Vector3.new(26, 6, 16),
+			Position = pos,
+			Color = Color3.fromRGB(250, 252, 255),
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			Transparency = 0.15,
+			Parent = decorFolder,
+		})
+	end
+
+	return mapFolder
+end
+
+return MapBuilder
+]]></ProtectedString>
+				</Properties>
+			</Item>
+			<Item class="ModuleScript" referent="RBX_MECHANICSCONTROLLER">
+				<Properties>
+					<string name="Name">MechanicsController</string>
+					<ProtectedString name="Source"><![CDATA[--!strict
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
+local PlayerDataManager = require(script.Parent:WaitForChild("PlayerDataManager"))
+
+local MechanicsController = {}
+
+local function getPlayerFromHit(hit: BasePart): (Player?, Model?, Humanoid?)
+	local character = hit.Parent
+	if not character or not character:IsA("Model") then
+		return nil, nil, nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return nil, nil, nil
+	end
+	local player = Players:GetPlayerFromCharacter(character)
+	if not player then
+		return nil, nil, nil
+	end
+	return player, character, humanoid
+end
+
+function MechanicsController.Start()
+	local remotes = Remotes.GetAll()
+
+	local jumpDebounce: { [Player]: number } = {}
+	local killDebounce: { [Player]: number } = {}
+	local finishDebounce: { [Player]: number } = {}
+	local portalDebounce: { [Player]: number } = {}
+	local speedBoostCooldownUntil: { [Player]: number } = {}
+	local currentBoostEndAt: { [Player]: number } = {}
+	local activeBoostToken: { [Player]: number } = {}
+	local respawnDebounce: { [Player]: number } = {}
+
+	Players.PlayerRemoving:Connect(function(player: Player)
+		jumpDebounce[player] = nil
+		killDebounce[player] = nil
+		finishDebounce[player] = nil
+		portalDebounce[player] = nil
+		speedBoostCooldownUntil[player] = nil
+		currentBoostEndAt[player] = nil
+		activeBoostToken[player] = nil
+		respawnDebounce[player] = nil
+	end)
+
+	-- Ensure respawned characters inherit active speed boost if still within duration
+	local function bindCharacterSpeed(player: Player)
+		player.CharacterAdded:Connect(function(character: Model)
+			local humanoid = character:WaitForChild("Humanoid", 10)
+			if humanoid and humanoid:IsA("Humanoid") then
+				local boostEnd = currentBoostEndAt[player] or 0
+				if os.clock() < boostEnd then
+					humanoid.WalkSpeed = GameConfig.BoostedWalkSpeed
+				end
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(bindCharacterSpeed)
+	for _, existingPlayer in ipairs(Players:GetPlayers()) do
+		bindCharacterSpeed(existingPlayer)
+	end
+
+	-- 1. Collectible Coins
+	for _, coinInstance in ipairs(CollectionService:GetTagged(GameConfig.Tags.Coin)) do
+		if coinInstance:IsA("BasePart") then
+			coinInstance.Touched:Connect(function(hit: BasePart)
+				if coinInstance:GetAttribute("Available") ~= true then
+					return
+				end
+
+				local player = getPlayerFromHit(hit)
+				if not player then
+					return
+				end
+
+				coinInstance:SetAttribute("Available", false)
+				coinInstance.Transparency = 1
+
+				local newBalance = PlayerDataManager.AddCoins(player, GameConfig.CoinValue)
+				remotes.GameNotification:FireClient(
+					player,
+					string.format("+%d Coin! (Total: %d)", GameConfig.CoinValue, newBalance),
+					"Coin"
+				)
+
+				task.delay(GameConfig.CoinRespawnTime, function()
+					if coinInstance.Parent then
+						coinInstance.Transparency = 0
+						coinInstance:SetAttribute("Available", true)
+					end
+				end)
+			end)
+		end
+	end
+
+	-- 2. Checkpoints
+	for _, padInstance in ipairs(CollectionService:GetTagged(GameConfig.Tags.Checkpoint)) do
+		if padInstance:IsA("BasePart") then
+			padInstance.Touched:Connect(function(hit: BasePart)
+				local player = getPlayerFromHit(hit)
+				if not player then
+					return
+				end
+
+				local stageIndex = padInstance:GetAttribute("StageIndex")
+				if typeof(stageIndex) ~= "number" then
+					return
+				end
+
+				if PlayerDataManager.SetStageIfHigher(player, stageIndex) then
+					padInstance.Color = GameConfig.Colors.CheckpointActive
+					remotes.GameNotification:FireClient(
+						player,
+						string.format("Checkpoint Reached: Stage %d!", stageIndex),
+						"Checkpoint"
+					)
+				end
+			end)
+		end
+	end
+
+	-- 3. Kill Bricks & Void Safety Plane
+	for _, killInstance in ipairs(CollectionService:GetTagged(GameConfig.Tags.KillBrick)) do
+		if killInstance:IsA("BasePart") then
+			killInstance.Touched:Connect(function(hit: BasePart)
+				local player, character = getPlayerFromHit(hit)
+				if not player or not character then
+					return
+				end
+
+				local now = os.clock()
+				if killDebounce[player] and now - killDebounce[player] < 0.75 then
+					return
+				end
+				killDebounce[player] = now
+
+				PlayerDataManager.TeleportToCheckpoint(player, character)
+				remotes.GameNotification:FireClient(player, "Ouch! Back to your last checkpoint.", "Hazard")
+			end)
+		end
+	end
+
+	-- 4. Jump Pads
+	for _, jumpPadInstance in ipairs(CollectionService:GetTagged(GameConfig.Tags.JumpPad)) do
+		if jumpPadInstance:IsA("BasePart") then
+			jumpPadInstance.Touched:Connect(function(hit: BasePart)
+				local player, character = getPlayerFromHit(hit)
+				if not player or not character then
+					return
+				end
+
+				local now = os.clock()
+				if jumpDebounce[player] and now - jumpDebounce[player] < 0.5 then
+					return
+				end
+				jumpDebounce[player] = now
+
+				local rootPart = character:FindFirstChild("HumanoidRootPart")
+				if rootPart and rootPart:IsA("BasePart") then
+					local launchVelocity = jumpPadInstance:GetAttribute("LaunchVelocity")
+					local boostY = if typeof(launchVelocity) == "number" then launchVelocity else 90
+					local currentVel = rootPart.AssemblyLinearVelocity
+					rootPart.AssemblyLinearVelocity = Vector3.new(currentVel.X, boostY, currentVel.Z - 26)
+				end
+			end)
+		end
+	end
+
+	-- 5. Finish Pad
+	for _, finishInstance in ipairs(CollectionService:GetTagged(GameConfig.Tags.FinishPad)) do
+		if finishInstance:IsA("BasePart") then
+			finishInstance.Touched:Connect(function(hit: BasePart)
+				local player = getPlayerFromHit(hit)
+				if not player then
+					return
+				end
+
+				local now = os.clock()
+				if finishDebounce[player] and now - finishDebounce[player] < 6 then
+					return
+				end
+				finishDebounce[player] = now
+
+				local wins = PlayerDataManager.AddWin(player)
+				local coins = PlayerDataManager.AddCoins(player, GameConfig.WinBonusCoins)
+				remotes.GameNotification:FireClient(
+					player,
+					string.format(
+						"YOU WIN! (+%d Bonus Coins | Total Wins: %d | Coins: %d)",
+						GameConfig.WinBonusCoins,
+						wins,
+						coins
+					),
+					"Win"
+				)
+			end)
+		end
+	end
+
+	-- 6. Return Portal (restart from Stage 1)
+	for _, portalInstance in ipairs(CollectionService:GetTagged(GameConfig.Tags.ReturnPortal)) do
+		if portalInstance:IsA("BasePart") then
+			portalInstance.Touched:Connect(function(hit: BasePart)
+				local player, character = getPlayerFromHit(hit)
+				if not player or not character then
+					return
+				end
+
+				local now = os.clock()
+				if portalDebounce[player] and now - portalDebounce[player] < 2 then
+					return
+				end
+				portalDebounce[player] = now
+
+				PlayerDataManager.ResetStage(player)
+				PlayerDataManager.TeleportToCheckpoint(player, character)
+				remotes.GameNotification:FireClient(player, "New run started from Stage 1!", "Info")
+			end)
+		end
+	end
+
+	-- 7. Remote: Speed Boost Skill
+	remotes.RequestSpeedBoost.OnServerEvent:Connect(function(player: Player)
+		local now = os.clock()
+		local readyAt = speedBoostCooldownUntil[player] or 0
+		if now < readyAt then
+			local remaining = math.ceil(readyAt - now)
+			remotes.GameNotification:FireClient(
+				player,
+				string.format("Speed Boost cooling down (%ds left).", remaining),
+				"Warning"
+			)
+			return
+		end
+
+		local character = player.Character
+		local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+		if not humanoid or humanoid.Health <= 0 then
+			return
+		end
+
+		if not PlayerDataManager.SpendCoins(player, GameConfig.SpeedBoostCost) then
+			remotes.GameNotification:FireClient(
+				player,
+				string.format("Need %d Coins for Speed Boost!", GameConfig.SpeedBoostCost),
+				"Warning"
+			)
+			return
+		end
+
+		speedBoostCooldownUntil[player] = now + GameConfig.SpeedBoostCooldown
+		currentBoostEndAt[player] = now + GameConfig.SpeedBoostDuration
+		local token = (activeBoostToken[player] or 0) + 1
+		activeBoostToken[player] = token
+
+		humanoid.WalkSpeed = GameConfig.BoostedWalkSpeed
+		remotes.SpeedBoostState:FireClient(player, true, GameConfig.SpeedBoostDuration, GameConfig.SpeedBoostCooldown)
+		remotes.GameNotification:FireClient(
+			player,
+			string.format("Speed Boost Active for %ds!", GameConfig.SpeedBoostDuration),
+			"Boost"
+		)
+
+		task.delay(GameConfig.SpeedBoostDuration, function()
+			if activeBoostToken[player] ~= token then
+				return
+			end
+
+			currentBoostEndAt[player] = nil
+			local currentChar = player.Character
+			local currentHumanoid = if currentChar then currentChar:FindFirstChildOfClass("Humanoid") else nil
+			if currentHumanoid then
+				currentHumanoid.WalkSpeed = GameConfig.DefaultWalkSpeed
+			end
+			remotes.SpeedBoostState:FireClient(player, false, 0, 0)
+		end)
+	end)
+
+	-- 8. Remote: Respawn at current checkpoint
+	remotes.RequestRespawnAtCheckpoint.OnServerEvent:Connect(function(player: Player)
+		local now = os.clock()
+		if respawnDebounce[player] and now - respawnDebounce[player] < GameConfig.TeleportDebounce then
+			return
+		end
+		respawnDebounce[player] = now
+
+		PlayerDataManager.TeleportToCheckpoint(player)
+		remotes.GameNotification:FireClient(player, "Returned to your current checkpoint.", "Info")
+	end)
+
+	-- 9. Heartbeat loop for moving platforms and coin bobbing/spin
+	local movingPlatforms: { BasePart } = {}
+	for _, instance in ipairs(CollectionService:GetTagged(GameConfig.Tags.MovingPlatform)) do
+		if instance:IsA("BasePart") then
+			table.insert(movingPlatforms, instance)
+		end
+	end
+
+	local coins: { BasePart } = {}
+	for _, instance in ipairs(CollectionService:GetTagged(GameConfig.Tags.Coin)) do
+		if instance:IsA("BasePart") then
+			table.insert(coins, instance)
+		end
+	end
+
+	local elapsed = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		elapsed += dt
+
+		for _, mover in ipairs(movingPlatforms) do
+			if mover.Parent then
+				local startPos = mover:GetAttribute("StartPos")
+				local endPos = mover:GetAttribute("EndPos")
+				local speed = mover:GetAttribute("Speed")
+
+				if typeof(startPos) == "Vector3" and typeof(endPos) == "Vector3" and typeof(speed) == "number" then
+					local alpha = 0.5 + 0.5 * math.sin(elapsed * speed)
+					local targetPos = startPos:Lerp(endPos, alpha)
+					local previousPos = mover.Position
+					mover.CFrame = CFrame.new(targetPos)
+					if dt > 0 then
+						mover.AssemblyLinearVelocity = (targetPos - previousPos) / dt
+					end
+				end
+			end
+		end
+
+		for _, coin in ipairs(coins) do
+			if coin.Parent and coin:GetAttribute("Available") == true then
+				local baseY = coin:GetAttribute("BaseY")
+				local phase = coin:GetAttribute("Phase")
+				if typeof(baseY) == "number" and typeof(phase) == "number" then
+					local yOffset = math.sin(elapsed * 2.5 + phase) * 0.55
+					local currentPos = coin.Position
+					local targetPos = Vector3.new(currentPos.X, baseY + yOffset, currentPos.Z)
+					coin.CFrame = CFrame.new(targetPos) * CFrame.Angles(0, elapsed * 2.2 + phase, math.rad(90))
+				end
+			end
+		end
+	end)
+end
+
+return MechanicsController
+]]></ProtectedString>
+				</Properties>
+			</Item>
+			<Item class="Script" referent="RBX_MAINSERVER">
+				<Properties>
+					<string name="Name">Main</string>
+					<ProtectedString name="Source"><![CDATA[--!strict
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
+local MapBuilder = require(script.Parent:WaitForChild("MapBuilder"))
+local PlayerDataManager = require(script.Parent:WaitForChild("PlayerDataManager"))
+local MechanicsController = require(script.Parent:WaitForChild("MechanicsController"))
+
+-- 1. Ensure remotes exist before clients connect
+local remotes = Remotes.GetAll()
+
+-- 2. Build the sky obby course & start gameplay mechanics
+MapBuilder.Build()
+MechanicsController.Start()
+
+local function setupPlayer(player: Player)
+	PlayerDataManager.InitPlayer(player)
+
+	player.CharacterAdded:Connect(function(character: Model)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if humanoid and humanoid:IsA("Humanoid") then
+			humanoid.WalkSpeed = GameConfig.DefaultWalkSpeed
+			humanoid.UseJumpPower = true
+			humanoid.JumpPower = GameConfig.DefaultJumpPower
+		end
+
+		-- Wait one frame so Roblox spawn finishes before placing player on checkpoint
+		task.defer(function()
+			PlayerDataManager.TeleportToCheckpoint(player, character)
+		end)
+	end)
+
+	-- If character already spawned before listener was attached
+	if player.Character then
+		PlayerDataManager.TeleportToCheckpoint(player, player.Character)
+	end
+
+	task.delay(1.5, function()
+		if player.Parent then
+			remotes.GameNotification:FireClient(
+				player,
+				string.format("Welcome to %s! Collect coins & reach the gold Finish Island!", GameConfig.GameTitle),
+				"Info"
+			)
+		end
+	end)
+end
+
+Players.PlayerAdded:Connect(setupPlayer)
+Players.PlayerRemoving:Connect(function(player: Player)
+	PlayerDataManager.CleanupPlayer(player)
+end)
+
+-- Handle players that joined before this script finished initializing (common in Studio Play Solo)
+for _, existingPlayer in ipairs(Players:GetPlayers()) do
+	task.spawn(setupPlayer, existingPlayer)
+end
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+	</Item>
+	<Item class="StarterPlayer" referent="RBX_STARTERPLAYER">
+		<Properties>
+			<string name="Name">StarterPlayer</string>
+		</Properties>
+		<Item class="StarterPlayerScripts" referent="RBX_STARTERPLAYERSCRIPTS">
+			<Properties>
+				<string name="Name">StarterPlayerScripts</string>
+			</Properties>
+			<Item class="Folder" referent="RBX_CLIENT_FOLDER">
+				<Properties>
+					<string name="Name">Client</string>
+				</Properties>
+				<Item class="LocalScript" referent="RBX_HUDCONTROLLER">
+					<Properties>
+						<string name="Name">HudController</string>
+						<ProtectedString name="Source"><![CDATA[--!strict
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
+
+local localPlayer = Players.LocalPlayer
+local playerGui = localPlayer:WaitForChild("PlayerGui")
+local remotes = Remotes.GetAll()
+
+-- Build ScreenGui programmatically so no manual Studio UI setup is required
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "SkyCoinObbyHUD"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = false
+screenGui.Parent = playerGui
+
+-- Top-left stats container
+local statsFrame = Instance.new("Frame")
+statsFrame.Name = "StatsPanel"
+statsFrame.Size = UDim2.fromOffset(250, 118)
+statsFrame.Position = UDim2.new(0, 16, 0, 16)
+statsFrame.BackgroundColor3 = Color3.fromRGB(20, 24, 38)
+statsFrame.BackgroundTransparency = 0.18
+statsFrame.Parent = screenGui
+
+local statsCorner = Instance.new("UICorner")
+statsCorner.CornerRadius = UDim.new(0, 12)
+statsCorner.Parent = statsFrame
+
+local statsStroke = Instance.new("UIStroke")
+statsStroke.Color = Color3.fromRGB(115, 165, 255)
+statsStroke.Thickness = 1.5
+statsStroke.Transparency = 0.35
+statsStroke.Parent = statsFrame
+
+local statsLayout = Instance.new("UIListLayout")
+statsLayout.FillDirection = Enum.FillDirection.Vertical
+statsLayout.Padding = UDim.new(0, 4)
+statsLayout.Parent = statsFrame
+
+local statsPadding = Instance.new("UIPadding")
+statsPadding.PaddingLeft = UDim.new(0, 14)
+statsPadding.PaddingRight = UDim.new(0, 14)
+statsPadding.PaddingTop = UDim.new(0, 10)
+statsPadding.PaddingBottom = UDim.new(0, 10)
+statsPadding.Parent = statsFrame
+
+local function makeStatLabel(name: string, text: string, color: Color3, textSize: number): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.Size = UDim2.new(1, 0, 0, 22)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.Text = text
+	label.TextColor3 = color
+	label.TextSize = textSize
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = statsFrame
+	return label
+end
+
+makeStatLabel("TitleLabel", GameConfig.GameTitle, Color3.fromRGB(255, 255, 255), 18)
+local stageLabel = makeStatLabel("StageLabel", "Stage: 1 / 4", Color3.fromRGB(130, 240, 165), 15)
+local coinsLabel = makeStatLabel("CoinsLabel", "Coins: 0", Color3.fromRGB(255, 218, 85), 15)
+local winsLabel = makeStatLabel("WinsLabel", "Wins: 0", Color3.fromRGB(145, 205, 255), 15)
+
+-- Bottom-center action bar (Speed Boost & Checkpoint Respawn)
+local actionBar = Instance.new("Frame")
+actionBar.Name = "ActionBar"
+actionBar.AnchorPoint = Vector2.new(0.5, 1)
+actionBar.Size = UDim2.fromOffset(390, 56)
+actionBar.Position = UDim2.new(0.5, 0, 1, -20)
+actionBar.BackgroundTransparency = 1
+actionBar.Parent = screenGui
+
+local actionLayout = Instance.new("UIListLayout")
+actionLayout.FillDirection = Enum.FillDirection.Horizontal
+actionLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+actionLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+actionLayout.Padding = UDim.new(0, 12)
+actionLayout.Parent = actionBar
+
+local function makeActionButton(name: string, text: string, bgColor: Color3, width: number): TextButton
+	local btn = Instance.new("TextButton")
+	btn.Name = name
+	btn.Size = UDim2.fromOffset(width, 48)
+	btn.BackgroundColor3 = bgColor
+	btn.Font = Enum.Font.GothamBold
+	btn.Text = text
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.TextSize = 15
+	btn.AutoButtonColor = true
+	btn.Parent = actionBar
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = btn
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(255, 255, 255)
+	stroke.Transparency = 0.7
+	stroke.Thickness = 1.5
+	stroke.Parent = btn
+
+	return btn
+end
+
+local boostButtonText = string.format("[E] Speed Boost (%d Coins)", GameConfig.SpeedBoostCost)
+local boostButton = makeActionButton("SpeedBoostButton", boostButtonText, Color3.fromRGB(242, 139, 48), 220)
+local respawnButton = makeActionButton("RespawnButton", "[R] Checkpoint", Color3.fromRGB(68, 128, 245), 156)
+
+-- Top-center toast notification banner
+local toastFrame = Instance.new("Frame")
+toastFrame.Name = "ToastBanner"
+toastFrame.AnchorPoint = Vector2.new(0.5, 0)
+toastFrame.Size = UDim2.fromOffset(480, 44)
+toastFrame.Position = UDim2.new(0.5, 0, 0, -60)
+toastFrame.BackgroundColor3 = Color3.fromRGB(25, 30, 46)
+toastFrame.BackgroundTransparency = 0.1
+toastFrame.Parent = screenGui
+
+local toastCorner = Instance.new("UICorner")
+toastCorner.CornerRadius = UDim.new(0, 10)
+toastCorner.Parent = toastFrame
+
+local toastStroke = Instance.new("UIStroke")
+toastStroke.Color = Color3.fromRGB(255, 215, 90)
+toastStroke.Thickness = 1.5
+toastStroke.Parent = toastFrame
+
+local toastLabel = Instance.new("TextLabel")
+toastLabel.Size = UDim2.fromScale(1, 1)
+toastLabel.BackgroundTransparency = 1
+toastLabel.Font = Enum.Font.GothamBold
+toastLabel.Text = ""
+toastLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+toastLabel.TextSize = 16
+toastLabel.TextWrapped = true
+toastLabel.Parent = toastFrame
+
+local toastAccentColors: { [string]: Color3 } = {
+	Coin = Color3.fromRGB(255, 212, 65),
+	Checkpoint = Color3.fromRGB(80, 230, 130),
+	Hazard = Color3.fromRGB(255, 95, 90),
+	Win = Color3.fromRGB(255, 224, 90),
+	Boost = Color3.fromRGB(255, 165, 65),
+	Warning = Color3.fromRGB(255, 135, 75),
+	Info = Color3.fromRGB(115, 185, 255),
+}
+
+local toastId = 0
+local function showToast(message: string, kind: string?)
+	toastId += 1
+	local currentId = toastId
+
+	toastLabel.Text = message
+	toastStroke.Color = toastAccentColors[kind or "Info"] or toastAccentColors.Info
+
+	local showTween = TweenService:Create(
+		toastFrame,
+		TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Position = UDim2.new(0.5, 0, 0, 18) }
+	)
+	showTween:Play()
+
+	task.delay(3.2, function()
+		if toastId ~= currentId then
+			return
+		end
+		local hideTween = TweenService:Create(
+			toastFrame,
+			TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ Position = UDim2.new(0.5, 0, 0, -60) }
+		)
+		hideTween:Play()
+	end)
+end
+
+-- Bind leaderstats updates
+task.spawn(function()
+	local totalStages = #GameConfig.Checkpoints
+	local leaderstats = localPlayer:WaitForChild("leaderstats")
+	local stageVal = leaderstats:WaitForChild("Stage") :: IntValue
+	local coinsVal = leaderstats:WaitForChild("Coins") :: IntValue
+	local winsVal = leaderstats:WaitForChild("Wins") :: IntValue
+
+	local function refreshStats()
+		stageLabel.Text = string.format("Stage: %d / %d", stageVal.Value, totalStages)
+		coinsLabel.Text = string.format("Coins: %d", coinsVal.Value)
+		winsLabel.Text = string.format("Wins: %d", winsVal.Value)
+	end
+
+	stageVal.Changed:Connect(refreshStats)
+	coinsVal.Changed:Connect(refreshStats)
+	winsVal.Changed:Connect(refreshStats)
+	refreshStats()
+end)
+
+-- Button & hotkey interactions
+boostButton.MouseButton1Click:Connect(function()
+	remotes.RequestSpeedBoost:FireServer()
+end)
+
+respawnButton.MouseButton1Click:Connect(function()
+	remotes.RequestRespawnAtCheckpoint:FireServer()
+end)
+
+UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
+	if gameProcessed then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.E then
+		remotes.RequestSpeedBoost:FireServer()
+	elseif input.KeyCode == Enum.KeyCode.R then
+		remotes.RequestRespawnAtCheckpoint:FireServer()
+	end
+end)
+
+-- Handle server notifications & speed boost UI state
+remotes.GameNotification.OnClientEvent:Connect(function(message: string, kind: string?)
+	showToast(message, kind)
+end)
+
+local boostCountdownToken = 0
+remotes.SpeedBoostState.OnClientEvent:Connect(function(isActive: boolean, duration: number, cooldown: number)
+	boostCountdownToken += 1
+	local myToken = boostCountdownToken
+
+	if isActive then
+		boostButton.BackgroundColor3 = Color3.fromRGB(64, 200, 120)
+		task.spawn(function()
+			local endAt = os.clock() + cooldown
+			local boostEndAt = os.clock() + duration
+			while os.clock() < endAt and boostCountdownToken == myToken do
+				local now = os.clock()
+				if now < boostEndAt then
+					boostButton.Text = string.format("BOOSTING! (%ds)", math.ceil(boostEndAt - now))
+				else
+					boostButton.BackgroundColor3 = Color3.fromRGB(110, 118, 138)
+					boostButton.Text = string.format("Cooldown (%ds)", math.ceil(endAt - now))
+				end
+				task.wait(0.2)
+			end
+			if boostCountdownToken == myToken then
+				boostButton.BackgroundColor3 = Color3.fromRGB(242, 139, 48)
+				boostButton.Text = boostButtonText
+			end
+		end)
+	end
+end)
+]]></ProtectedString>
+					</Properties>
+				</Item>
+			</Item>
+		</Item>
+	</Item>
+</roblox>
