@@ -30,6 +30,7 @@ RoboxWork/
 ├── default.project.json                  # Rojo 專案設定檔
 ├── SkyCoinObby.rbxlx                     # 可直接雙擊用 Roblox Studio 開啟的 Place 檔案
 ├── README.md                             # 本說明文件
+├── DEVLOG.md                             # 開發記錄文件（架構決策、歷程、測試與規劃）
 ├── tools/
 │   └── build_rbxlx.ps1                   # 將 src/ 重新打包為 SkyCoinObby.rbxlx 的工具腳本
 └── src/
