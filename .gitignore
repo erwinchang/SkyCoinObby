@@ -1,0 +1,41 @@
+# Roblox Studio lock, backup & temporary files
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxm.lock
+*.rbxmx.lock
+*.lock
+*_autosave.*
+*.tmp
+
+# Roblox Studio local / generated build artifacts
+# (SkyCoinObby.rbxlx is kept tracked as the ready-to-open demo place)
+*.rbxl
+*.rbxm
+*.rbxmx
+build/
+dist/
+
+# Wally / Pesde / Luau package managers & tool caches
+Packages/
+ServerPackages/
+DevPackages/
+roblox_packages/
+luau_packages/
+sourcemap.json
+.luau-analyze/
+.pesde/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / IDE settings
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
